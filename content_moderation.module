@@ -534,7 +534,7 @@ function _content_moderation_access($op, Node $node) {
   $access = TRUE;
 
   // The user must be able to view the moderation history.
-  $access &= user_access('view moderation history');
+  $access &= (bool) user_access('view moderation history');
 
   // The user must be able to edit this node.
   $access &= node_access('update', $node);
@@ -2001,7 +2001,7 @@ function content_moderation_moderate_form_submit($form, &$form_state) {
   // able to redirect to the published revision.
   if (!empty($form['#destination'])) {
     if ($form_state['values']['state'] == content_moderation_state_published()) {
-      if ($uri = entity_uri('node', $form['node']['#value'])) {
+      if ($uri = (array) entity_uri('node', $form['node']['#value'])) {
         // Disable lookup of the path alias, since the path alias might get
         // changed by modules such as Pathauto.
         $uri['options']['alias'] = TRUE;

@@ -455,7 +455,7 @@ function content_moderation_admin_check_role_form_submit($form, &$form_state) {
   else {
     // The specified role didn't have some of the recommended permissions. Print
     // a list for the user.
-    $all_permissions = module_invoke_all('permission');
+    $all_permissions = (array) module_invoke_all('permission');
     foreach ($recommended_permissions as $permission) {
       backdrop_set_message(t('The @role role may need the "!permission_label" permission in order to be a qualified @moderation_task of @types content.', array(
         '@role' => $role->name,
