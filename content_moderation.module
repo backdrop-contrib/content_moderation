@@ -1560,8 +1560,8 @@ function content_moderation_i18n_string_list($group) {
 
   if ($group == 'content_moderation') {
     foreach (content_moderation_states() as $state) {
-      $strings['content_moderation']['moderation_state'][$state->name]['label'] = $state->label;
-      $strings['content_moderation']['moderation_state'][$state->name]['description'] = $state->description;
+      $strings['content_moderation']['moderation_state'][$state['name']]['label'] = $state['label'];
+      $strings['content_moderation']['moderation_state'][$state['name']]['description'] = $state['description'];
     }
   }
 
