@@ -10,7 +10,14 @@ require_once 'content_moderation.test';
  * Content moderation transition tests.
  */
 class ContentModerationTransitionTestCase extends ContentModerationTestCase {
+  /**
+   * @var array
+   */
   protected $properties;
+
+  /**
+   * @var Node
+   */
   protected $node;
 
   /**

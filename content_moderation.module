@@ -518,7 +518,7 @@ function _content_moderation_access($op, Node $node) {
   $access = TRUE;
 
   // The user must be able to view the moderation history.
-  $access &= user_access('view moderation history');
+  $access &= (bool) user_access('view moderation history');
 
   // The user must be able to edit this node.
   $access &= node_access('update', $node);
@@ -942,6 +942,18 @@ function content_moderation_node_delete($node) {
 }
 
 /**
+ * Implements hook_node_type_load().
+ */
+function content_moderation_node_type_load(&$types) {
+  foreach ($types as $type_name => $type) {
+    $types[$type_name]->settings += array(
+      'moderation_enabled' => FALSE,
+      'content_moderation_default_state' => 'draft',
+    );
+  }
+}
+
+/**
  * Implements hook_form_FORM_ID_alter().
  *
  * Add moderation rules to node types.
@@ -955,6 +967,26 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
   // so that moderation can not be enabled unless revisions are enabled.
   $form['revision']['revision']['revision_enabled']['#states'] = array(
     'disabled' => array(':input[name="moderation_enabled"]' => array('checked' => TRUE)),
+  );
+  $form['workflow']['scheduling_enabled']['#states'] = array(
+    'invisible' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_PUBLISHED]['#states'] = array(
+    'disabled' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_NOT_PUBLISHED]['#states'] = array(
+    'disabled' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_SCHEDULED]['#states'] = array(
+    'invisible' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
   );
 
   $form['content_moderation'] = array(
@@ -975,7 +1007,7 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
   $form['content_moderation']['moderation_enabled'] = array(
     '#type' => 'checkbox',
     '#title' => t('Enable moderation of revisions'),
-    '#default_value' => !isset($node_type->settings['moderation_enabled']) ? 0 : $node_type->settings['moderation_enabled'],
+    '#default_value' => $node_type->settings['moderation_enabled'],
     '#description' => t('Revisions must be enabled in order to use moderation.'),
     '#states' => array(
       'disabled' => array(
@@ -991,7 +1023,7 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
     '#title' => t('Default moderation state'),
     '#type' => 'select',
     '#options' => $options,
-    '#default_value' => !isset($node_type->settings['content_moderation_default_state']) ? NULL : $node_type->settings['content_moderation_default_state'],
+    '#default_value' => $node_type->settings['content_moderation_default_state'],
     '#description' => t('Set the default moderation state for this content type. Users with additional moderation permissions will be able to set the moderation state when creating or editing nodes.'),
     '#states' => array(
       'visible' => array(':input[name="moderation_enabled"]' => array('checked' => TRUE)),
@@ -1991,7 +2023,7 @@ function content_moderation_moderate_form_submit($form, &$form_state) {
   // able to redirect to the published revision.
   if (!empty($form['#destination'])) {
     if ($form_state['values']['state'] == content_moderation_state_published()) {
-      if ($uri = entity_uri('node', $form['node']['#value'])) {
+      if ($uri = (array) entity_uri('node', $form['node']['#value'])) {
         // Disable lookup of the path alias, since the path alias might get
         // changed by modules such as Pathauto.
         $uri['options']['alias'] = TRUE;

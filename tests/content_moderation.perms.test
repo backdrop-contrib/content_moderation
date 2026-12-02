@@ -10,8 +10,20 @@ require_once 'content_moderation.test';
  * Content moderation permissions tests.
  */
 class ContentModerationPermsTestCase extends BackdropWebTestCase {
+
+  /**
+   * @var string
+   */
   protected $content_type;
+
+  /**
+   * @var User
+   */
   protected $editor_user;
+
+  /**
+   * @var User
+   */
   protected $author_user;
 
   /**
@@ -25,8 +37,10 @@ class ContentModerationPermsTestCase extends BackdropWebTestCase {
     $type = $this->backdropCreateContentType();
     $this->content_type = $type->name;
     $config_node_type = config('node.type.' . $this->content_type);
+    $config_node_type->set('settings.status_default', 0);
     $config_node_type->set('settings.moderation_enabled', 1);
     $config_node_type->set('settings.revision_enabled', 1);
+    $config_node_type->set('settings.content_moderation_default_state', 'draft');
     $config_node_type->save();
     // The editor should be able to view all unpublished content, even without
     // authoring perms.
