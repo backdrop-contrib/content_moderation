@@ -66,7 +66,7 @@ class ContentModerationModerateTabTestCase extends ContentModerationTestCase {
     $this->assertTrue(isset($node->content_moderation['published']), t('Content moderation has a published revision'));
 
     // Create a new draft.
-    $new_title = $this->randomName(10) . '_revision1';
+    $new_title = (string) $this->randomName(10) . '_revision1';
     $edit = array('title' => $new_title);
     $this->backdropPost("node/{$node->nid}/edit", $edit, t('Save'));
 
@@ -122,8 +122,8 @@ class ContentModerationDraftTabTestCase extends ContentModerationTestCase {
 
     // Create a new draft.
     $edit = array(
-      'title' => $this->randomName(10) . '_revision1',
-      "{$body_name}[value]" => $this->randomName(128) . '_revision1',
+      'title' => (string) $this->randomName(10) . '_revision1',
+      "{$body_name}[value]" => (string) $this->randomName(128) . '_revision1',
     );
     $this->backdropPost("node/{$node->nid}/edit", $edit, t('Save'));
 
@@ -156,6 +156,7 @@ class ContentModerationDraftTabTestCase extends ContentModerationTestCase {
     $this->backdropPost(NULL, $edit, t('Apply'));
 
     // Are we redirected to node/NID?
+    // @todo it's not doing this.
     $this->assertUrl("node/{$node->nid}");
     $this->assertResponse(200);
   }
@@ -279,7 +280,7 @@ class ContentModerationRedirectAfterTitleChangeTestCase extends ContentModeratio
     $this->backdropPost(NULL, $moderate, t('Apply'));
 
     // Edit node and change title.
-    $edit = array('title' => $this->randomName(10) . '_revision1');
+    $edit = array('title' => (string) $this->randomName(10) . '_revision1');
     $this->backdropPost("node/{$node->nid}/edit", $edit, t('Save'));
 
     // Moderate node to published.
