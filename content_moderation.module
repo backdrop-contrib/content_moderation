@@ -738,6 +738,7 @@ function content_moderation_entity_presave($entity, $entity_type) {
     // revision was not the active revision (e.g. publishing a draft).
     $entity->setIsActiveRevision();
   }
+  // Handle where an existing entity is not going to be published.
   elseif (!$entity->isNew() && isset($entity->content_moderation['my_revision'], $entity->content_moderation['current']) && $entity->content_moderation['current']->vid == $entity->content_moderation['my_revision']->vid) {
     // Only adjust the flag when saving the current revision of the node. Saves
     // of other revisions (e.g. core's revision revert) are left to set their
