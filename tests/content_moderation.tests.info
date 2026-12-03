@@ -2,7 +2,7 @@
 name = External node update
 description = Test if nodes are correctly moderated when updated by third party modules.
 group = Content Moderation
-file = external_node_update.test
+file = content_moderation.external_node_update.test
 
 [ContentModerationModerateTabTestCase]
 name = Moderation tab
@@ -34,11 +34,11 @@ description = Test whether the redirect keeps up with a changed alias
 group = Content Moderation
 file = content_moderation.basics.test
 
-; [ContentModerationFilesTestCase]
-; name = Content Moderation file attachments
-; description = Test moderation on nodes with with file attachments.
-; group = Content Moderation
-; file = content_moderation.files.test
+[ContentModerationFilesTestCase]
+name = Content Moderation file attachments
+description = Test moderation on nodes with with file attachments.
+group = Content Moderation
+file = content_moderation.files.test
 
 [ContentModerationViewUnpublishedTestCase]
 name = View all unpublished content

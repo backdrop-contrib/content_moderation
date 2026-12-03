@@ -10,7 +10,14 @@ require_once 'content_moderation.test';
  * Content moderation transition tests.
  */
 class ContentModerationTransitionTestCase extends ContentModerationTestCase {
+  /**
+   * @var array
+   */
   protected $properties;
+
+  /**
+   * @var Node
+   */
   protected $node;
 
   /**
@@ -62,8 +69,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
 
     // Test the published state transition.
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $edit['title'],
       'previous_state' => 'draft',
       'new_state' => 'published',
@@ -77,8 +84,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $this->backdropPost("node/{$node->nid}/edit", $edit, t('Save'));
 
     $expected = array(
-      'nid' => 1,
-      'vid' => 2,
+      'nid' => 6,
+      'vid' => 7,
       'title' => $edit['title'],
       'previous_state' => 'published',
       'new_state' => 'draft',
@@ -87,12 +94,12 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $this->assertTransition($expected);
 
     // Moderate to needs review and check transition.
-    $this->backdropGet("node/1/moderation/2/change-state/needs_review", array(
-      'query' => array('token' => $this->backdropGetToken("1:2:needs_review")),
+    $this->backdropGet("node/6/moderation/7/change-state/needs_review", array(
+      'query' => array('token' => $this->backdropGetToken("6:7:needs_review")),
     ));
     $expected = array(
-      'nid' => 1,
-      'vid' => 2,
+      'nid' => 6,
+      'vid' => 7,
       'title' => $edit['title'],
       'previous_state' => 'draft',
       'new_state' => 'needs_review',
@@ -101,12 +108,12 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $this->assertTransition($expected);
 
     // Publish the revision and check transition.
-    $this->backdropGet("node/1/moderation/2/change-state/published", array(
-      'query' => array('token' => $this->backdropGetToken("1:2:published")),
+    $this->backdropGet("node/6/moderation/7/change-state/published", array(
+      'query' => array('token' => $this->backdropGetToken("6:7:published")),
     ));
     $expected = array(
-      'nid' => 1,
-      'vid' => 2,
+      'nid' => 6,
+      'vid' => 7,
       'title' => $edit['title'],
       'previous_state' => 'needs_review',
       'new_state' => 'published',
@@ -154,8 +161,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $node = $this->backdropGetNodeByTitle($edit['title']);
 
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $edit['title'],
       'previous_state' => 'draft',
       'new_state' => 'published',
@@ -167,8 +174,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $this->backdropPost("node/{$node->nid}/moderation/{$node->vid}/unpublish", array(), t('Unpublish'));
 
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $edit['title'],
       'previous_state' => 'published',
       'new_state' => 'draft',
@@ -193,8 +200,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $node = $this->backdropGetNodeByTitle($edit['title']);
 
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $edit['title'],
       'previous_state' => 'draft',
       'new_state' => 'draft',
@@ -210,8 +217,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     node_save($node);
 
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $node->title,
       'previous_state' => 'draft',
       'new_state' => 'published',
@@ -228,8 +235,8 @@ class ContentModerationTransitionTestCase extends ContentModerationTestCase {
     $node->title = 'Newer title';
     node_save($node);
     $expected = array(
-      'nid' => 1,
-      'vid' => 1,
+      'nid' => 6,
+      'vid' => 6,
       'title' => $node->title,
       'previous_state' => 'published',
       'new_state' => 'published',

@@ -8,8 +8,20 @@
   * Content moderation tests base.
   */
 class ContentModerationTestCase extends BackdropWebTestCase {
+
+  /**
+   * @var string
+   */
   protected $content_type;
+
+  /**
+   * @var User
+   */
   protected $moderator_user;
+
+  /**
+   * @var User
+   */
   protected $admin_user;
 
   /**
@@ -26,7 +38,9 @@ class ContentModerationTestCase extends BackdropWebTestCase {
     $type = $this->backdropCreateContentType();
     $this->content_type = $type->name;
     $config_node_type = config('node.type.' . $this->content_type);
+    $config_node_type->set('settings.status_default', 0);
     $config_node_type->set('settings.moderation_enabled', 1);
+    $config_node_type->set('settings.content_moderation_default_state', 'draft');
     $config_node_type->set('settings.revision_enabled', 1);
     $config_node_type->set('settings.revision_default', 1);
     $config_node_type->save();
@@ -41,6 +55,9 @@ class ContentModerationTestCase extends BackdropWebTestCase {
       'bypass content moderation',
       "create {$this->content_type} content",
       "edit any {$this->content_type} content",
+      "moderate content from draft to needs_review",
+      "moderate content from needs_review to draft",
+      "moderate content from needs_review to published"
     ));
     $this->admin_user = $this->backdropCreateUser(array(
       'bypass node access',

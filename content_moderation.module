@@ -15,7 +15,6 @@ function content_moderation_autoload_info() {
     'content_moderation_handler_filter_state' => 'includes/content_moderation_handler_filter_state.inc',
     'content_moderation_handler_filter_moderated_type' => 'includes/content_moderation_handler_filter_moderated_type.inc',
     'content_moderation_handler_filter_user_can_moderate' => 'includes/content_moderation_handler_filter_user_can_moderate.inc',
-    'ContentModerationDraftTracker' => 'includes/ContentModerationDraftTracker.inc',
   );
 }
 
@@ -23,10 +22,6 @@ function content_moderation_autoload_info() {
  * Implements hook_config_info().
  */
 function content_moderation_config_info() {
-  $prefixes['content_moderation.settings'] = array(
-    'label' => t('Content Moderation settings'),
-    'group' => t('Configuration'),
-  );
   $prefixes['content_moderation.transitions'] = array(
     'label' => t('Content Moderation Transitions'),
     'group' => t('Configuration'),
@@ -170,17 +165,6 @@ function content_moderation_menu() {
 
     $items['node/%node/moderation/diff/view'] += $diff_menu_items['node/%node/revisions/view'];
   }
-
-  $items['admin/config/content/moderation/settings'] = array(
-    'title' => 'Settings',
-    'description' => 'Manage content moderation settings.',
-    'type' => MENU_LOCAL_TASK,
-    'page callback' => 'backdrop_get_form',
-    'page arguments' => array('content_moderation_settings_form'),
-    'access arguments' => array('administer content moderation'),
-    'file' => 'content_moderation.admin.inc',
-    'weight' => 11,
-  );
 
   return $items;
 }
@@ -534,7 +518,7 @@ function _content_moderation_access($op, Node $node) {
   $access = TRUE;
 
   // The user must be able to view the moderation history.
-  $access &= user_access('view moderation history');
+  $access &= (bool) user_access('view moderation history');
 
   // The user must be able to edit this node.
   $access &= node_access('update', $node);
@@ -698,10 +682,26 @@ function content_moderation_views_api() {
 
 /**
  * Implements hook_module_implements_alter().
+ *
+ * Move this module's hook implementations to the end of the registry so that
+ * other modules have the opportunity to set values such as the new moderation
+ * state before they are processed by content_moderation_entity_presave().
  */
 function content_moderation_module_implements_alter(&$implementations) {
-  module_load_include('inc', 'content_moderation', 'content_moderation.draft');
   content_moderation_rearrange_module_registry($implementations);
+}
+
+/**
+ * Rearrange the registry of modules implementing content_moderation hooks.
+ *
+ * @param array $implementations
+ */
+function content_moderation_rearrange_module_registry(&$implementations) {
+  if (isset($implementations['content_moderation'])) {
+    $group = $implementations['content_moderation'];
+    unset($implementations['content_moderation']);
+    $implementations['content_moderation'] = $group;
+  }
 }
 
 /**
@@ -729,44 +729,38 @@ function content_moderation_entity_presave($entity, $entity_type) {
     $entity->status = NODE_PUBLISHED;
   }
 
-  // If we are unpublishing a node, do not force revision.
-  if (!$entity->status) {
-    // @todo do we have to set it as the current revision or not?
-    $entity->is_draft_revision = FALSE;
+  // Ensure saving works well with Backdrop's is_active_revision flag, which
+  // determines whether the base node and field tables are updated. Saving a
+  // non-active revision leaves the published revision in place while a new
+  // forward (draft) revision is written to the revision tables only.
+  if ($published) {
+    // Publishing always makes this revision active, even when the saved
+    // revision was not the active revision (e.g. publishing a draft).
+    $entity->setIsActiveRevision();
   }
-
-  // Inform if this is a new revision, if it has not already been
-  // marked as such.
-  elseif (!isset($entity->is_draft_revision) && !$published) {
-    $entity->is_draft_revision = TRUE;
+  // Handle where an existing entity is not going to be published.
+  elseif (!$entity->isNew() && isset($entity->content_moderation['my_revision'], $entity->content_moderation['current']) && $entity->content_moderation['current']->vid == $entity->content_moderation['my_revision']->vid) {
+    // Only adjust the flag when saving the current revision of the node. Saves
+    // of other revisions (e.g. core's revision revert) are left to set their
+    // own is_active_revision value.
+    if (!$entity->status) {
+      if (isset($entity->content_moderation['published']) && $entity->content_moderation['published']->vid != $entity->vid) {
+        // A separate published revision exists and this save would replace it,
+        // so store this revision as a forward revision instead.
+        $entity->is_active_revision = FALSE;
+      }
+      else {
+        // Unpublishing the live revision, or the node has no published
+        // revision to preserve: update the active revision.
+        $entity->setIsActiveRevision();
+      }
+    }
+    else {
+      // An update to the live revision that does not select the published
+      // state creates a new forward (draft) revision.
+      $entity->is_active_revision = FALSE;
+    }
   }
-
-  module_load_include('inc', 'content_moderation', 'content_moderation.draft');
-  content_moderation_set_revision_to_publish($entity);
-}
-
-/**
- * Implements hook_entity_update().
- */
-function content_moderation_entity_update($entity, $type) {
-  module_load_include('inc', 'content_moderation', 'content_moderation.draft');
-  content_moderation_restore_published_revision();
-}
-
-/**
- * Implements hook_entity_insert().
- */
-function content_moderation_entity_insert($entity, $type) {
-  module_load_include('inc', 'content_moderation', 'content_moderation.draft');
-  content_moderation_reduce_recursion_level();
-}
-
-/**
- * Implements hook_field_attach_load().
- */
-function content_moderation_field_attach_load($entity_type, $entities, $age, $options) {
-  module_load_include('inc', 'content_moderation', 'content_moderation.draft');
-  content_moderation_get_revision_requested($entities, $age);
 }
 
 /**
@@ -793,8 +787,9 @@ function content_moderation_set_node_state(Node $node) {
   }
   if (!isset($node->content_moderation_state_new)) {
     $default_state = config_get('node.type.' . $node->type, 'settings.content_moderation_default_state');
-    // Moderating the default revision. (Capture the proper state from draft integration.)
-    if (!empty($node->default_revision) && $node->status) {
+    // Moderating the active revision. (Capture the proper state from draft
+    // integration.)
+    if ($node->isActiveRevision() && $node->status) {
       $node->content_moderation_state_new = content_moderation_state_published();
     }
     // Moving from published to unpublished.
@@ -850,11 +845,9 @@ function content_moderation_node_update($node) {
  *   The node being acted on.
  */
 function content_moderation_save(Node $node) {
-  $current_draft = &backdrop_static(__FUNCTION__, 0);
   global $user;
 
-  // Don't proceed if moderation is not enabled on this content (or if we are
-  // saving the published version from drafty).
+  // Don't proceed if moderation is not enabled on this content.
   if (!content_moderation_node_moderated($node)) {
     return;
   }
@@ -866,12 +859,10 @@ function content_moderation_save(Node $node) {
   $state = $node->content_moderation_state_new;
   $old_revision = $node->content_moderation['my_revision'];
 
-  $node->is_current = FALSE;
-  if (empty($node->default_revision)) {
-    $node->is_current = TRUE;
-    // @todo should we set core's setting too?
-    // $node->setIsActiveRevision();
-  }
+  // Every save creates the new head of the moderation chain, whether the
+  // saved revision is active (published or unpublishing) or a draft revision
+  // left in place behind the live revision.
+  $node->is_current = TRUE;
 
   // Build a history record.
   $new_revision = (object) array(
@@ -952,6 +943,18 @@ function content_moderation_node_delete($node) {
 }
 
 /**
+ * Implements hook_node_type_load().
+ */
+function content_moderation_node_type_load(&$types) {
+  foreach ($types as $type_name => $type) {
+    $types[$type_name]->settings += array(
+      'moderation_enabled' => FALSE,
+      'content_moderation_default_state' => 'draft',
+    );
+  }
+}
+
+/**
  * Implements hook_form_FORM_ID_alter().
  *
  * Add moderation rules to node types.
@@ -966,6 +969,26 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
   $form['revision']['revision']['revision_enabled']['#states'] = array(
     'disabled' => array(':input[name="moderation_enabled"]' => array('checked' => TRUE)),
   );
+  $form['workflow']['scheduling_enabled']['#states'] = array(
+    'invisible' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_PUBLISHED]['#states'] = array(
+    'disabled' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_NOT_PUBLISHED]['#states'] = array(
+    'disabled' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
+  $form['workflow']['status_default'][NODE_SCHEDULED]['#states'] = array(
+    'invisible' => array(
+      'input[name="moderation_enabled"]' => array('checked' => TRUE),
+    ),
+  );
 
   $form['content_moderation'] = array(
     '#type' => 'fieldset',
@@ -979,13 +1002,18 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
     ),
   );
 
+  $form['content_moderation']['help'] = array(
+    '#type' => 'help',
+    '#markup' => '<p>' . t("Enables you to control content display with a moderation workflow. You can have a 'Live revision' for all visitors and pending revisions which need to be approved to become the new 'Live revision.'") . '</p>',
+  );
+
   // Disable the 'moderation' checkbox when the 'revision' checkbox is not
   // checked, so that revisions can not be turned off without also turning off
   // moderation.
   $form['content_moderation']['moderation_enabled'] = array(
     '#type' => 'checkbox',
     '#title' => t('Enable moderation of revisions'),
-    '#default_value' => !isset($node_type->settings['moderation_enabled']) ? 0 : $node_type->settings['moderation_enabled'],
+    '#default_value' => $node_type->settings['moderation_enabled'],
     '#description' => t('Revisions must be enabled in order to use moderation.'),
     '#states' => array(
       'disabled' => array(
@@ -1001,12 +1029,13 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
     '#title' => t('Default moderation state'),
     '#type' => 'select',
     '#options' => $options,
-    '#default_value' => !isset($node_type->settings['content_moderation_default_state']) ? NULL : $node_type->settings['content_moderation_default_state'],
+    '#default_value' => $node_type->settings['content_moderation_default_state'],
     '#description' => t('Set the default moderation state for this content type. Users with additional moderation permissions will be able to set the moderation state when creating or editing nodes.'),
     '#states' => array(
       'visible' => array(':input[name="moderation_enabled"]' => array('checked' => TRUE)),
     ),
   );
+
   $form['#validate'][] = 'content_moderation_node_type_form_validate';
   $form['#submit'][] = 'content_moderation_node_type_form_submit';
 }
@@ -1070,6 +1099,7 @@ function content_moderation_form_node_form_alter(&$form, $form_state) {
 
   // Get all the states *this* user can access. If there aren't any, this user
   // can not change the moderation state.
+  $has_states = FALSE;
   if ($states = content_moderation_states_next($moderation_state, $user, $form['#node'])) {
     $states[$moderation_state] = t('@state (Current)', array('@state' => content_moderation_state_label($moderation_state)));
     $states_sorted = array();
@@ -1080,12 +1110,14 @@ function content_moderation_form_node_form_alter(&$form, $form_state) {
     }
     $states = $states_sorted;
 
+    $has_states = $states ? TRUE : FALSE;
+
     $form['revision_information']['content_moderation_state_new'] = array(
       '#title' => t('Moderation state'),
       '#type' => 'select',
       '#options' => $states,
       '#description' => t('Set the moderation state for this content.'),
-      '#access' => $states ? TRUE : FALSE,
+      '#access' => $has_states,
     );
 
     // If the user has access to the pre-set default state, make it the default
@@ -1122,7 +1154,8 @@ function content_moderation_form_node_form_alter(&$form, $form_state) {
   }
 
   // Move the revision log into the publishing options to make things pretty.
-  if ($form['options']['#access']) {
+  if ($form['options']['#access'] || $has_states) {
+    $form['options']['#access'] = TRUE;
     $form['options']['log'] = $form['revision_information']['log'];
     $form['options']['log']['#title'] = t('Moderation notes');
     $form['options']['content_moderation_state_new'] = isset($form['revision_information']['content_moderation_state_new']) ? $form['revision_information']['content_moderation_state_new'] : array();
@@ -2001,7 +2034,7 @@ function content_moderation_moderate_form_submit($form, &$form_state) {
   // able to redirect to the published revision.
   if (!empty($form['#destination'])) {
     if ($form_state['values']['state'] == content_moderation_state_published()) {
-      if ($uri = entity_uri('node', $form['node']['#value'])) {
+      if ($uri = (array) entity_uri('node', $form['node']['#value'])) {
         // Disable lookup of the path alias, since the path alias might get
         // changed by modules such as Pathauto.
         $uri['options']['alias'] = TRUE;
@@ -2416,14 +2449,4 @@ function content_moderation_node_export_node_import_alter(&$node, $original_node
     return;
   }
   $node->revision = 1;
-}
-
-/**
- * Implements hook_cron_queue_info().
- */
-function content_moderation_cron_queue_info() {
-  $queues = array();
-  $queues += content_moderation_revision_delete_cron_queue();
-
-  return $queues;
 }

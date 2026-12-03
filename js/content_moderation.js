@@ -18,8 +18,8 @@ Backdrop.behaviors.contentModerationSettingsSummary = {
         vals.push(Backdrop.t('Moderation disabled'));
       }
 
-      if ($('select[name="content_moderation_state_new"]', context).val()) {
-        vals.push(Backdrop.checkPlain($('select[name="content_moderation_state_new"] option:selected').text()));
+      if ($('select[name="content_moderation_default_state"]', context).val()) {
+        vals.push(Backdrop.checkPlain($('select[name="content_moderation_default_state"] option:selected').text()));
       }
       return vals.join(', ');
     });

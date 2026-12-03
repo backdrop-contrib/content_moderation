@@ -11,6 +11,11 @@
  * update the description for states.
  */
 function content_moderation_admin_states_form($form, &$form_state) {
+  $form['help'] = array(
+    '#type' => 'help',
+    '#markup' => '<p>' . t("These are the states through which content passes in order to become published. By default, the Content Moderation module provides the states 'Draft,' 'Needs review,' and 'Published'. On this screen you may create, delete and re-order states. Additional states might include 'Legal review,' 'PR review', or any or state your site may need.") . '</p>',
+  );
+
   $form['states'] = array(
     '#tree' => TRUE,
   );
@@ -126,7 +131,9 @@ function theme_content_moderation_admin_states_form($variables) {
     $rows[] = $row;
   }
 
-  $output = theme('table', array(
+  $output = backdrop_render($form['help']);
+
+  $output .= theme('table', array(
     'header' => $header,
     'rows' => $rows,
     'attributes' => array('id' => 'content-moderation-states'),
@@ -192,6 +199,23 @@ function content_moderation_admin_states_form_submit($form, &$form_state) {
  * Transition ordering is based on state ordering.
  */
 function content_moderation_admin_transitions_form($form, &$form_state) {
+  $form['help'] = array(
+    '#type' => 'help',
+    '#markup' => '<p>' . t(
+      'The Content Moderation module keeps track of when content moves from one state to another. By default, content begin in the %draft state and end in the %published state. The transitions on this page control how content move from state to state. <a href="@permissions">Permission to perform these transitions is controlled on a role-by-role basis</a>.',
+      array(
+        '%draft' => content_moderation_state_label(content_moderation_state_none()),
+        '%published' => content_moderation_state_label(content_moderation_state_published()),
+        '@permissions' => url(
+          'admin/config/people/permissions',
+          array(
+            'fragment' => 'module-content_moderation',
+          ),
+        ),
+      )
+    ) . '</p>',
+  );
+
   $form['transitions'] = array(
     '#tree' => TRUE,
   );
@@ -302,7 +326,10 @@ function theme_content_moderation_admin_transitions_form($variables) {
   }
   // @TODO: change this css call.
   backdrop_add_css(backdrop_get_path('module', 'content_moderation') . '/css/content_moderation.css');
-  $output = theme('table', array(
+
+  $output = backdrop_render($form['help']);
+
+  $output .= theme('table', array(
     'header' => $header,
     'rows' => $rows,
     'attributes' => array('class' => array('width-auto')),
@@ -373,6 +400,11 @@ function content_moderation_admin_transitions_form_submit($form, &$form_state) {
  */
 function content_moderation_admin_check_role_form($form, &$form_state) {
   $form = array();
+
+  $form['help'] = array(
+    '#type' => 'help',
+    '#markup' => '<p>' . t("In order to participate in the moderation process, Backdrop users must be granted several content- and moderation- related permissions. This page can help check whether roles have the correct permissions to author, edit, moderate, and publish moderated content.") . '</p>',
+  );
 
   $roles = user_roles();
   $form['role'] = array(
@@ -455,7 +487,7 @@ function content_moderation_admin_check_role_form_submit($form, &$form_state) {
   else {
     // The specified role didn't have some of the recommended permissions. Print
     // a list for the user.
-    $all_permissions = module_invoke_all('permission');
+    $all_permissions = (array) module_invoke_all('permission');
     foreach ($recommended_permissions as $permission) {
       backdrop_set_message(t('The @role role may need the "!permission_label" permission in order to be a qualified @moderation_task of @types content.', array(
         '@role' => $role->name,
@@ -555,35 +587,4 @@ function content_moderation_recommended_permissions($types = array()) {
   }
 
   return $permissions;
-}
-
-/**
- * Content moderation settings form.
- */
-function content_moderation_settings_form($form, &$form_state) {
-  $config = config('content_moderation.settings');
-  $form['#config'] = 'content_moderation.settings';
-  $form['revision_cleanup'] = array(
-    '#type' => 'fieldset',
-    '#title' => t('Drafts settings'),
-  );
-
-  $form['revision_cleanup']['delete_old_revisions'] = array(
-    '#title' => t('Enable deleting redundant revisions'),
-    '#type' => 'checkbox',
-    '#default_value' => $config->get('delete_old_revisions', FALSE),
-    '#description' => t('Redundant older revisions (those that are marked published->published but are not current) will be deleted when a new revision is saved.'),
-  );
-
-  $form['revision_cleanup']['delete_with_cron'] = array(
-    '#title' => t('Delete redundant revisions on cron'),
-    '#type' => 'checkbox',
-    '#default_value' => $config->get('delete_with_cron', TRUE),
-    '#description' => t('Defer deletion of redundant revisions to when cron runs.'),
-    '#states' => array(
-      'visible' => array(':input[name="delete_old_revisions"]' => array('checked' => TRUE)),
-    ),
-  );
-
-  return system_settings_form($form);
 }
