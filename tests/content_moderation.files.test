@@ -5,6 +5,7 @@
  */
 
 require_once 'content_moderation.test';
+require_once BACKDROP_ROOT . '/core/modules/file/tests/file.test';
 
 /**
  * Content moderation files tests.
@@ -38,8 +39,11 @@ class ContentModerationFilesTestCase extends FileTestHelper {
     $type = $this->backdropCreateContentType();
     $this->content_type = $type->name;
     $config_node_type = config('node.type.' . $this->content_type);
+    $config_node_type->set('settings.status_default', 0);
     $config_node_type->set('settings.moderation_enabled', 1);
+    $config_node_type->set('settings.content_moderation_default_state', 'draft');
     $config_node_type->set('settings.revision_enabled', 1);
+    $config_node_type->set('settings.revision_default', 1);
     $config_node_type->save();
 
     // Add a file field to the new content type.
