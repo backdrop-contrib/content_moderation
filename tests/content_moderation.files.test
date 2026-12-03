@@ -10,9 +10,20 @@ require_once 'content_moderation.test';
  * Content moderation files tests.
  */
 class ContentModerationFilesTestCase extends FileTestHelper {
+
+  /**
+   * @var string
+   */
   protected $content_type;
+
+  /**
+   * @var User
+   */
   protected $moderator_user;
 
+  /**
+   * @var string
+   */
   protected $field_name;
 
   /**
@@ -32,7 +43,7 @@ class ContentModerationFilesTestCase extends FileTestHelper {
     $config_node_type->save();
 
     // Add a file field to the new content type.
-    $this->field_name = strtolower($this->randomName());
+    $this->field_name = strtolower((string) $this->randomName());
     $this->createFileField($this->field_name, $this->content_type);
 
     $this->moderator_user = $this->backdropCreateUser(array(
@@ -80,7 +91,7 @@ class ContentModerationFilesTestCase extends FileTestHelper {
     // Update the node; remove the first file and add a second file.
     $file = $this->getTestFile('text');
     $edit = array(
-      'title' => $this->randomName(10) . '_second',
+      'title' => (string) $this->randomName(10) . '_second',
       'files[' . $this->field_name . '_' . LANGUAGE_NONE . '_0]' => backdrop_realpath($file->uri),
     );
     $this->backdropPost("node/$nid/edit", array(), t('Remove'));

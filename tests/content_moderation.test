@@ -55,6 +55,9 @@ class ContentModerationTestCase extends BackdropWebTestCase {
       'bypass content moderation',
       "create {$this->content_type} content",
       "edit any {$this->content_type} content",
+      "moderate content from draft to needs_review",
+      "moderate content from needs_review to draft",
+      "moderate content from needs_review to published"
     ));
     $this->admin_user = $this->backdropCreateUser(array(
       'bypass node access',
