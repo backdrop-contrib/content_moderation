@@ -1001,6 +1001,11 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
     ),
   );
 
+  $form['content_moderation']['help'] = array(
+    '#type' => 'help',
+    '#markup' => '<p>' . t("Enables you to control content display with a moderation workflow. You can have a 'Live revision' for all visitors and pending revisions which need to be approved to become the new 'Live revision.'") . '</p>',
+  );
+
   // Disable the 'moderation' checkbox when the 'revision' checkbox is not
   // checked, so that revisions can not be turned off without also turning off
   // moderation.
@@ -1029,6 +1034,7 @@ function content_moderation_form_node_type_form_alter(&$form, $form_state) {
       'visible' => array(':input[name="moderation_enabled"]' => array('checked' => TRUE)),
     ),
   );
+
   $form['#validate'][] = 'content_moderation_node_type_form_validate';
   $form['#submit'][] = 'content_moderation_node_type_form_submit';
 }
