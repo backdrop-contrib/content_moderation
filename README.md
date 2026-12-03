@@ -1,6 +1,6 @@
 # Content Moderation
 
-Arbitrary moderation states and unpublished drafts for content. (A fork of Workbench Moderation).
+Arbitrary moderation states and unpublished drafts for content.
 
 ## Concepts
 
@@ -24,8 +24,8 @@ be reviewed and approved before it gets published.
 ### 2 Node revision behavior
 
 Content Moderation affects the behavior of Backdrop’s content revisions. When
-revisions are enabled for a particular content type, editing a content creates a new
-revision. This lets users see how a content has changed over time and revert
+revisions are enabled for a particular content type, editing a content creates a
+new revision. This lets users see how a content has changed over time and revert
 unwanted or accidental edits. Content Moderation maintains this revision
 behavior: any time a content is edited, a new version is created.
 
@@ -56,9 +56,9 @@ published.
 ### 3 Moderation states and revisions
 
 Content Moderation maintains moderation states for revisions, rather than for
-content. Since each revision may reflect a unique version of content, the state may
-need to be revisited when a new revision is created. This also allows users to
-track the moderation history of a particular revision, right up through the
+content. Since each revision may reflect a unique version of content, the state
+may need to be revisited when a new revision is created. This also allows users
+to track the moderation history of a particular revision, right up through the
 point where it is published.
 
 Revisions are a linear; revision history may not fork. This means that only the
@@ -67,9 +67,6 @@ latest revision may be edited or moderated.
 ### Installation
 
 Install the module and enable it according to Backdrop standards.
-
-If the site previously used Drupal 7 and Workbench Moderation module installation
-will attempt to fetch the configuration from Workbench Moderation.
 
 After installation, enable moderation on a content type by visiting its
 configuration page:
@@ -81,6 +78,9 @@ In this tab under "Default Options", Content Moderation has added a checkbox,
 "Enable moderation of revisions". To enable moderation on this content type, check
 the boxes labeled "create new revision" (required) and "enable moderation of
 revisions", and then save the content type.
+
+If the site is upgrading from Workbench Moderation module in Drupal 7, the module
+will update from the configuration in Workbench Moderation.
 
 ## Requirements
 
@@ -207,7 +207,7 @@ types, users with permission may:
 
 Content Moderation uses one table to track content moderation node history.
 
-* content_moderation_node_history
+* `content_moderation_node_history`
   Stores individual moderation records related to each content revision. Each
   record stores the nid and vid of a node, the original moderation state and the
   new moderation state, the uid of the user who did the moderation, and a
@@ -242,7 +242,8 @@ complete text.
 ## Credit
 
 Ported to Backdrop by [herbdool](https://github.com/herbdool) from Workbench
-Moderation. Originally based on content_moderation module by eugenmayer.
+Moderation in Drupal 7. Originally based on content_moderation module by
+eugenmayer.
 
 Drupal Maintainers:
 
